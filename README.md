@@ -124,21 +124,50 @@ your dependencies first; the action uses the workspace it finds:
           sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
 ```
 
-## Who can start a review
+## Security
 
-A review gives an AI agent a shell next to your API key, and the code it reads can try to
-talk it into misusing both. So the action only runs for people who could already read
-your repository's secrets:
+A review gives an AI agent a shell next to your API key, and what it reads can try to
+talk it into misusing both. The action is built around that, and a few choices on your
+side limit what a mistake can cost.
+
+### Who can start a review
+
+Only people who could already read your repository's secrets:
 
 - The pull request author, or whoever comments `/review` or `/ask`, must have **write
   access** to the repository.
 - Pull requests **from forks are skipped**, as are drafts and comments from bots.
 - It refuses to run on `pull_request_target`.
+
+### Your API key
+
+- **Use a dedicated key with a daily or monthly limit.** Create one in the Sference
+  console just for this action and set a limit on it. A daily limit suits a review bot:
+  one runaway night cannot use up the month. If the key ever leaks, the cost is capped and
+  you revoke that one key without touching anything else.
+- **Keep it in an Actions secret**, never in the workflow file. GitHub masks secrets in
+  logs, and does not give them to pull requests from forks.
 - The Sference API address is fixed inside the action, and OpenCode configuration in the
   repository (`opencode.json`, `.opencode/`) is taken from the base branch, so a pull
   request cannot redirect the key or add tools before it is merged.
-- The reviewer cannot edit files, approve, or request changes. On scheduled runs it gets
-  no GitHub token at all.
+- **What remains:** the key is in the agent's environment while it runs. Text the agent
+  reads, in the code or on a web page it fetches, could instruct it to spend tokens or to
+  print the key in its answer. If a posted review ever contains your key, revoke it in the
+  console.
+
+### What the reviewer can do
+
+- It cannot edit files, approve a pull request, or request changes. It posts comments.
+- Give the workflow only the permissions in the examples (`contents: read`,
+  `pull-requests: write`, `issues: write`). On scheduled runs the reviewer gets no GitHub
+  token at all.
+- **Keep other secrets out of the job.** Anything in the job's `env:` is visible to the
+  reviewer. Pass a secret only to the step that needs it.
+- Use GitHub-hosted runners, which are discarded after each job. On a self-hosted runner
+  the reviewer can read whatever the runner's user can.
+- Pin the action to a release (`@v1`) or, for the strictest setup, to a commit SHA.
+
+To report a vulnerability in this action, see [SECURITY.md](SECURITY.md).
 
 Runs on Linux runners (`ubuntu-latest`, x64 or arm64).
 
