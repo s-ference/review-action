@@ -1,0 +1,6 @@
+# SHA-256 of the OpenCode release archives this action has been tested with.
+# <version> <asset> <sha256>
+2.4.3 opencode-linux-x64.tar.gz 1bf509e8055b00693bf14d1623fd74712a7c6c107565e2acf38044944e7535d7
+2.4.3 opencode-linux-arm64.tar.gz 6c7390a391917b0c241a1530b2efb40ac7255d9a2c49dd363f5c7dc8178adaeb
+2.4.3 opencode-darwin-arm64.zip 81a7abcf4587e2d48ff814206a41ae9ff3937efec155eb4e74d4ba034e678233
+2.4.3 opencode-darwin-x64.zip 59b31589021b96f6817e04c6e4d0ca5ee929233a39e11aec35f1fb89b8277aac

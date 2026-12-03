@@ -265,9 +265,14 @@ Only people who could already read your repository's secrets:
 
 ### What the reviewer can do
 
-- **It has no GitHub token.** The action hands it the diff and the description as files,
-  and posts its comments for it. It cannot approve a pull request, request changes, push,
-  or touch issues. Its shell works on a throwaway checkout.
+- **It is not given a GitHub token.** The action hands it the diff and the description as
+  files, and posts its comments for it, so it has nothing to approve a pull request,
+  push or touch issues with. Its shell works on a throwaway checkout.
+- **That shell runs on the same runner as the step that posts.** On your own team's pull
+  requests and on scheduled runs the reviewer can run commands, so a reviewer that was
+  talked into it by text it read could tamper with the runner and reach the token the
+  posting step uses. Reviews of forks have no shell. Keep the workflow's permissions to
+  the ones below, so that token can do little.
 - Give the workflow only the permissions in the examples (`contents: read`,
   `pull-requests: write`, `issues: write`); the action uses them to post.
 - **Keep other secrets out of the job.** Anything in the job's `env:` is visible to the
@@ -288,6 +293,8 @@ This is a first version. What it does not do yet:
 - **Pull requests from forks are reviewed without running anything**, and only when
   someone with write access asks.
 - **It comments, it does not fix.** It never pushes commits.
+- **The reviewer and the step that posts share one runner.** A separate posting job
+  would isolate the GitHub token fully; see [Security](#security).
 - Linux runners only (`ubuntu-latest`, x64 or arm64).
 
 Missing something? [Open an issue](https://github.com/s-ference/review-action/issues).
