@@ -24,16 +24,18 @@ if ! grep -q '[^[:space:]]' answer.md; then
   exit 1
 fi
 
+action_url="https://github.com/s-ference/review-action"
 # shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
-header="$(printf 'Sference Review · model `%s` · OpenCode v%s · [run](%s)' \
-  "${MODEL}" "${OPENCODE_VERSION}" "${RUN_URL}")"
+header="$(printf '[Sference Review](%s) · model `%s` · OpenCode v%s · [run](%s)' \
+  "${action_url}" "${MODEL}" "${OPENCODE_VERSION}" "${RUN_URL}")"
+credit="Reviewed by an open-source model on [Sference](https://sference.com) · [Feedback](${action_url}/issues)"
 
 if [ "${MODE}" != task ]; then
   {
     printf '%s\n\n' "${header}"
     cat answer.md
     # shellcheck disable=SC2016
-    printf '\n\n<sub>Comment `/review` to run again, or `/ask <question>` to ask about the diff. Leave it on a line for anything specific to that code.</sub>\n'
+    printf '\n\n<sub>Comment `/review` to run again, or `/ask <question>` to ask about the diff. Leave it on a line for anything specific to that code.<br>%s</sub>\n' "${credit}"
   } > body.md
   gh pr comment "${PR_NUMBER}" --body-file body.md
   exit 0
@@ -42,6 +44,7 @@ fi
 {
   printf '%s\n\n' "${header}"
   cat answer.md
+  printf '\n\n<sub>%s</sub>\n' "${credit}"
 } > body.md
 cat body.md >> "${GITHUB_STEP_SUMMARY}"
 
