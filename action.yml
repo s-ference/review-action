@@ -34,6 +34,11 @@ inputs:
       Scheduled and manual runs only: set to true to run on a public repository, where
       the report (issue, job log) is visible to everyone.
     default: "false"
+  allow-fork-prs:
+    description: >-
+      Set to true to review pull requests from forks when someone with write access asks
+      with /review or /ask. The reviewer can then read the code but cannot run anything.
+    default: "false"
   timeout-minutes:
     description: Minutes the reviewer may run before it is stopped and reported as failed.
     default: "25"
@@ -54,6 +59,7 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
         HAS_API_KEY: ${{ inputs.sference-api-key != '' }}
         ALLOW_PUBLIC_REPORT: ${{ inputs.allow-public-report }}
+        ALLOW_FORK_PRS: ${{ inputs.allow-fork-prs }}
       run: bash "${GITHUB_ACTION_PATH}/scripts/gate.sh"
 
     # Immediate feedback that the command was picked up; the answer is minutes away.
@@ -84,9 +90,13 @@ runs:
       if: steps.gate.outputs.run == 'true'
       shell: bash
       env:
+        GH_TOKEN: ${{ inputs.github-token }}
         MODE: ${{ steps.gate.outputs.mode }}
+        UNTRUSTED: ${{ steps.gate.outputs.untrusted }}
+        PR_NUMBER: ${{ steps.gate.outputs.pr }}
         HEAD_SHA: ${{ steps.gate.outputs.sha }}
         BASE_REF: ${{ steps.gate.outputs.base }}
+        INSTRUCTIONS_FILE: ${{ inputs.instructions }}
       run: bash "${GITHUB_ACTION_PATH}/scripts/prepare.sh"
 
     - name: Cache OpenCode
@@ -113,8 +123,8 @@ runs:
       continue-on-error: true
       env:
         SFERENCE_API_KEY: ${{ inputs.sference-api-key }}
-        GH_TOKEN: ${{ inputs.github-token }}
         MODE: ${{ steps.gate.outputs.mode }}
+        UNTRUSTED: ${{ steps.gate.outputs.untrusted }}
         MODEL: ${{ inputs.model }}
         INSTRUCTIONS_FILE: ${{ inputs.instructions }}
         TASK_PROMPT: ${{ inputs.prompt }}
@@ -139,25 +149,18 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         GH_REPO: ${{ github.repository }}
+        SFERENCE_API_KEY: ${{ inputs.sference-api-key }}
         MODE: ${{ steps.gate.outputs.mode }}
+        UNTRUSTED: ${{ steps.gate.outputs.untrusted }}
         MODEL: ${{ inputs.model }}
         OPENCODE_VERSION: ${{ inputs.opencode-version }}
         PR_NUMBER: ${{ steps.gate.outputs.pr }}
+        HEAD_SHA: ${{ steps.gate.outputs.sha }}
         TASK_PROMPT: ${{ inputs.prompt }}
         ISSUE_TITLE: ${{ inputs.issue-title }}
         EVENTS: ${{ runner.temp }}/sference-review/events.jsonl
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: bash "${GITHUB_ACTION_PATH}/scripts/post.sh"
-
-    - name: Keep the reviewer's logs
-      if: ${{ !cancelled() && steps.gate.outputs.run == 'true' && (steps.review.outcome == 'failure' || failure()) }}
-      uses: actions/upload-artifact@v7
-      with:
-        name: sference-review-log-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
-        path: |
-          ~/.local/share/opencode/log/
-          ${{ runner.temp }}/sference-review/events.jsonl
-        if-no-files-found: ignore
 
     - name: Report a failed run
       if: ${{ !cancelled() && steps.gate.outputs.run == 'true' && steps.review.outcome == 'failure' }}
