@@ -27,6 +27,17 @@ reviewing every pull request, and a whole repository every night, affordable.
   [Sference subscription](https://sference.com/subscriptions) covers DeepSeek V4.1 Flash
   and GLM 5.3 for a fixed monthly price instead of per-token billing.
 
+## Where your code goes
+
+A review sends parts of your code to the model, so it matters who runs it:
+
+- **Processed in Europe.** Sference runs its API and its GPUs in Europe.
+- **Zero data retention.** With Sference's zero data retention tier, request content is
+  processed in memory and deleted when the request completes.
+- **SOC 2.** Sference has completed a SOC 2 Type I examination.
+
+Details and the Trust Center are on [sference.com/security](https://sference.com/security).
+
 ## Quick start
 
 1. Create an API key in the [Sference console](https://app.sference.com) and add it to

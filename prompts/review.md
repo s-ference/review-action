@@ -70,7 +70,8 @@ exactly like this, listing each finding once:
 [{"path": "src/app.py", "line": 42, "body": "[P1] What is wrong, and when."}]
 ```
 
-`line` is the line number in the new version of the file, and must be a line the diff
+Finish all your checking first: the message with the block must be your last, and it
+must also hold the summary. `line` is the line number in the new version of the file, and must be a line the diff
 adds or shows. Leave the block out when there are no findings. Write each `body` so the
 author gets it without close reading:
 

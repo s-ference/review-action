@@ -43,8 +43,13 @@ fi
 # request's version of either takes effect only once merged.
 paths=(opencode.json opencode.jsonc .opencode)
 if [ -n "${INSTRUCTIONS_FILE}" ]; then paths+=("${INSTRUCTIONS_FILE}"); fi
-# From a fork, AGENTS.md is written by someone without access too.
-if [ "${UNTRUSTED:-}" = true ]; then paths+=(AGENTS.md); fi
+if [ "${UNTRUSTED:-}" = true ]; then
+  # From a fork, files that agents load as instructions are written by someone without
+  # access. Drop every copy; the root AGENTS.md comes back from the base branch below.
+  find . -path ./.git -prune -o \( -name AGENTS.md -o -name CLAUDE.md \) -print0 \
+    | xargs -0 rm -rf --
+  paths+=(AGENTS.md)
+fi
 for path in "${paths[@]}"; do
   on_base=false
   if git cat-file -e "origin/${BASE_REF}:${path}" 2> /dev/null; then on_base=true; fi
@@ -57,6 +62,12 @@ for path in "${paths[@]}"; do
     echo "::notice::${path} is new in this pull request and is ignored until merged"
   fi
 done
+
+# The reviewer of a fork's pull request may not read outside the checkout, and a symlink
+# is a way out of it (to the process environment, which holds the API key).
+if [ "${UNTRUSTED:-}" = true ]; then
+  find . -path ./.git -prune -o -type l -print0 | xargs -0 rm -f --
+fi
 
 # The reviewer has no GitHub token, so hand it the pull request as files.
 rm -rf .sference-review
