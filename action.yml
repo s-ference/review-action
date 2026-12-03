@@ -5,7 +5,7 @@ description: >-
 author: Sference
 branding:
   icon: eye
-  color: purple
+  color: red
 
 inputs:
   sference-api-key:

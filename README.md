@@ -1,4 +1,4 @@
-# Sference Review
+<h1><img src="assets/banner.svg" alt="Sference Review" width="640"></h1>
 
 Code review for GitHub by open-source models. The reviewer runs on DeepSeek V4.1 Flash by
 default, or any other open model served by [Sference](https://sference.com), such as
