@@ -80,6 +80,30 @@ To review with another model or point at your own instructions file, add `with:`
       sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
 ```
 
+## Teaching it your repository
+
+The reviewer works without any setup, but it reviews better when it knows your rules.
+Add a file at `.github/sference-review.md` and write, in plain language, what a reviewer
+new to the repository would need to be told:
+
+```markdown
+# Reviewing this repository
+
+- Python 3.12, FastAPI, Postgres. Run tests with `make test`; never against a real database.
+- Every new endpoint needs an entry in `docs/api.md` and a test under `tests/api/`.
+- Database migrations must be backwards compatible: the previous release runs against them.
+- Do not comment on formatting or import order; a linter handles those.
+- Money is integer cents everywhere. A float holding an amount is a bug.
+```
+
+Things worth putting there: how to run the tests, conventions the code does not make
+obvious, mistakes that have bitten you before, and what you do not want comments about.
+
+The file is used when it exists; a different path goes in the `instructions` input. The
+reviewer also reads the repository's root `AGENTS.md`, so rules you already wrote for
+coding agents apply without copying them. On a pull request both are taken from the base
+branch, so a change to them takes effect once merged.
+
 ## Nightly security review
 
 Runs on a schedule instead of on pull requests. With no `prompt`, the task is a security
