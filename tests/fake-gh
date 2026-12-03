@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Stands in for the GitHub CLI in tests: answers the few calls gate.sh makes from
+# FAKE_* variables instead of the network.
+case "$*" in
+  "api repos/example/demo --jq .private")
+    echo "${FAKE_PRIVATE:-true}"
+    ;;
+  "api repos/example/demo/pulls/7")
+    printf '{"state":"%s","head":{"sha":"abc123","repo":{"full_name":"%s"}},"base":{"ref":"main"}}\n' \
+      "${FAKE_STATE:-open}" "${FAKE_HEAD_REPO:-example/demo}"
+    ;;
+  api\ repos/example/demo/collaborators/*/permission*)
+    [ -n "${FAKE_PERMISSION:-}" ] || exit 1
+    echo "${FAKE_PERMISSION}"
+    ;;
+  *)
+    echo "fake-gh: unexpected call: $*" >&2
+    exit 2
+    ;;
+esac
