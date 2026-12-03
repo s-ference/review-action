@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs the pinned OpenCode release from GitHub, verified against its checksum file.
+# Installs the pinned OpenCode release from GitHub. A version this action ships a checksum
+# for is verified against that; any other version against the release's own checksum file.
 set -euo pipefail
 
 if [ "${CACHE_HIT:-}" != true ] || [ ! -x "${BIN_DIR}/opencode" ]; then
@@ -17,9 +18,16 @@ if [ "${CACHE_HIT:-}" != true ] || [ ! -x "${BIN_DIR}/opencode" ]; then
   url="https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}"
   work="$(mktemp -d)"
   curl -fsSL --retry 3 -o "${work}/${asset}" "${url}/${asset}"
-  curl -fsSL --retry 3 -o "${work}/SHA256SUMS" "${url}/SHA256SUMS"
 
-  expected="$(awk -v name="${asset}" '$2 == name || $2 == "*" name { print $1 }' "${work}/SHA256SUMS")"
+  # The release's own checksum file catches a broken download, not a replaced release, so
+  # the checksums of tested versions are part of this action.
+  expected="$(awk -v version="${OPENCODE_VERSION}" -v name="${asset}" \
+    '$1 == version && $2 == name { print $3 }' "${GITHUB_ACTION_PATH}/scripts/opencode-checksums.txt")"
+  if [ -z "${expected}" ]; then
+    echo "::notice::OpenCode ${OPENCODE_VERSION} is not a version this action pins; verifying against the release's checksum file"
+    curl -fsSL --retry 3 -o "${work}/SHA256SUMS" "${url}/SHA256SUMS"
+    expected="$(awk -v name="${asset}" '$2 == name || $2 == "*" name { print $1 }' "${work}/SHA256SUMS")"
+  fi
   if command -v sha256sum > /dev/null; then
     actual="$(sha256sum "${work}/${asset}" | cut -d' ' -f1)"
   else
