@@ -1,0 +1,21 @@
+# Runs the security review over this repository on demand. Its report is the issue the
+# README links to as an example, so it is allowed to be public.
+name: Security review
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: s-ference/review-action@main
+        with:
+          sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+          timeout-minutes: 60
+          allow-public-report: true
