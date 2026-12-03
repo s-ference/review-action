@@ -1,0 +1,50 @@
+name: Bug report
+description: The action failed, was skipped when it should have run, or posted something broken.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste an API key or other secret. For a security problem, do not open an issue: see the [security policy](https://github.com/s-ference/review-action/security/policy).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: trigger
+    attributes:
+      label: How the run was started
+      options:
+        - Pull request opened or marked ready
+        - /review comment
+        - /ask comment
+        - Scheduled or manual run
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Action version
+      description: The version on the first line of a posted review (for example v1.0.0), or the ref in your workflow (@v1, a commit SHA).
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: deepseek-ai/DeepSeek-V4.1-Flash
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow file
+      description: The job that uses the action.
+      render: yaml
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log output
+      description: The failing step's log, or a link to the run if the repository is public. Check it for secrets first.
+      render: text

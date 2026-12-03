@@ -1,0 +1,16 @@
+name: Feature request
+description: Something the action should do, or do differently.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The situation, and where the action falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: An input, a behaviour, an example workflow. Optional if you only know the problem.

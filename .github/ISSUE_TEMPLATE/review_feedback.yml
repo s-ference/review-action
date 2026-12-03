@@ -1,0 +1,44 @@
+name: Review feedback
+description: A review was wrong, missed something obvious, or was noisy.
+labels: [review-quality]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This helps us improve the built-in prompts. Share code only if you are allowed to; a description of the case is useful too.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong
+      options:
+        - It reported something that is not a problem
+        - It missed a real problem
+        - Too many low-value comments
+        - A suggestion was broken or on the wrong line
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What it said, and what would have been right
+      description: Quote the comment if you can, or link the pull request if it is public.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Action version and model
+      description: Both are on the first line of the posted review.
+      placeholder: v1.0.0, deepseek-ai/DeepSeek-V4.1-Flash
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Kind of review
+      options:
+        - Pull request review
+        - Answer to /ask
+        - Nightly security review
+        - Scheduled run with a custom prompt
