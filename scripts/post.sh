@@ -15,7 +15,7 @@ jq -Rs --arg mode "${MODE}" '
     ([match("```json[ \\t]*\\n(?<j>[\\s\\S]*?)\\n```"; "g")] | last) as $m
     | if $m == null then null else
         (try ($m.captures[0].string | fromjson) catch null) as $list
-        | if ($list | type) == "array" and ($list | length) > 0
+        | if ($list | type) == "array"
              and ($list | all(type == "object" and (.path | type) == "string"
                               and (.body | type) == "string"))
           then {list: $list, offset: $m.offset, length: $m.length} else null end

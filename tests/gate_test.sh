@@ -8,6 +8,8 @@ trap 'rm -rf "${work}"' EXIT
 mkdir "${work}/bin"
 cp "${root}/tests/fake-gh" "${work}/bin/gh"
 chmod +x "${work}/bin/gh"
+# A workspace the workflow checked out itself, before calling the action.
+git init -q "${work}/checkout"
 
 failures=0
 
@@ -67,6 +69,7 @@ check "comment on an issue"               issue_comment "${on_issue}" skip FAKE_
 check "comment on a closed pull request"  issue_comment "$(comment '/review')" skip FAKE_PERMISSION=admin FAKE_STATE=closed
 check "fork, /review, forks allowed"      issue_comment "$(comment '/review')" run:reply:untrusted FAKE_PERMISSION=write FAKE_HEAD_REPO=evil/demo ALLOW_FORK_PRS=true
 check "fork, /review, forks not allowed"  issue_comment "$(comment '/review')" skip FAKE_PERMISSION=write FAKE_HEAD_REPO=evil/demo
+check "fork, workflow did the checkout"   issue_comment "$(comment '/review')" skip FAKE_PERMISSION=write FAKE_HEAD_REPO=evil/demo ALLOW_FORK_PRS=true GITHUB_WORKSPACE="${work}/checkout"
 check "fork, outsider asks"               issue_comment "$(comment '/review')" skip FAKE_PERMISSION=read FAKE_HEAD_REPO=evil/demo ALLOW_FORK_PRS=true
 check "inline /ask from a writer"         pull_request_review_comment "${inline}" run:reply FAKE_PERMISSION=write
 
