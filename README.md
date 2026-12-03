@@ -19,10 +19,8 @@ with [OpenCode](https://opencode.ai), an open-source agent.
 Open-weight models are priced well below closed frontier models, which is what makes
 reviewing every pull request, and a whole repository every night, affordable.
 
-- **Pay as you go.** The default model, DeepSeek V4.1 Flash, costs $0.35 per million
-  input tokens ($0.03 when cached, which is most of an agent's input) and $1.32 per
-  million output tokens. See [pricing](https://sference.com/pricing) for current prices
-  and other models.
+- **Pay as you go.** You pay per token for what each review uses. See
+  [pricing](https://sference.com/pricing) for current prices per model.
 - **Cheaper at night.** Requests during off-peak hours are discounted, which is why the
   nightly security review runs then.
 - **Flat rate.** If you review a lot, a
