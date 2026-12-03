@@ -2,9 +2,9 @@
 # Decides whether this event gets a run, and resolves what the later steps need.
 #
 # A run puts the API key in front of an agent with a shell, so only people who could
-# already read the repository's secrets may start one: the pull request must come from
-# the repository itself (not a fork), and whoever opened it or commented must have write
-# access.
+# already read the repository's secrets may start one: whoever opened the pull request or
+# commented must have write access. A pull request from a fork is skipped unless
+# allow-fork-prs is on, and is then reviewed without a shell.
 set -euo pipefail
 
 out() { echo "$1=$2" >> "${GITHUB_OUTPUT}"; }
@@ -23,7 +23,9 @@ has_write() {
   [ "${permission}" = admin ] || [ "${permission}" = write ]
 }
 
+has_repo=false
 if git -C "${GITHUB_WORKSPACE}" rev-parse --git-dir > /dev/null 2>&1; then
+  has_repo=true
   out has-repo true
 fi
 
@@ -78,9 +80,18 @@ esac
 
 pr="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${number}")"
 [ "$(jq -r .state <<< "${pr}")" = open ] || skip "the pull request is closed"
-[ "$(jq -r '.head.repo.full_name // ""' <<< "${pr}")" = "${GITHUB_REPOSITORY}" ] \
-  || skip "the pull request comes from a fork"
 has_write "${actor}" || skip "${actor} does not have write access to this repository"
+
+# A fork's code is written by someone without access. It is reviewed only when asked
+# for, and then by a reviewer that can read it but cannot run anything (see run.sh).
+if [ "$(jq -r '.head.repo.full_name // ""' <<< "${pr}")" != "${GITHUB_REPOSITORY}" ]; then
+  [ "${ALLOW_FORK_PRS}" = true ] \
+    || skip "the pull request comes from a fork (allow-fork-prs is off)"
+  # A workspace that already exists means earlier steps may have run the fork's code.
+  [ "${has_repo}" = false ] \
+    || skip "pull requests from forks are reviewed only when the action checks out the repository itself"
+  out untrusted true
+fi
 
 # Title and body stay out of the outputs: they are author-controlled text. The agent
 # reads them with gh.

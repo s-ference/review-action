@@ -1,6 +1,11 @@
 # Like review.yml, but with your own setup steps so the reviewer can run your tests.
 # This uses the action directly, so the job carries the `if` that review.yml hides.
 # Copy to .github/workflows/sference-review.yml and add the SFERENCE_API_KEY secret.
+#
+# For private repositories only. The setup steps run the pull request's own code
+# (install scripts, build hooks) before the action can check where it comes from, so on
+# a public repository a pull request from a fork could run code next to your secrets.
+# Public repositories should use review.yml.
 name: Sference Review
 
 on:
@@ -22,8 +27,13 @@ jobs:
     # checks who is asking.
     if: >-
       github.event_name == 'pull_request'
-      || contains(github.event.comment.body, '/review')
-      || contains(github.event.comment.body, '/ask')
+      || (
+        contains(fromJson('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+        && (
+          contains(github.event.comment.body, '/review')
+          || contains(github.event.comment.body, '/ask')
+        )
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

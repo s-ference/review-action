@@ -9,7 +9,7 @@ case "$*" in
     printf '{"state":"%s","head":{"sha":"abc123","repo":{"full_name":"%s"}},"base":{"ref":"main"}}\n' \
       "${FAKE_STATE:-open}" "${FAKE_HEAD_REPO:-example/demo}"
     ;;
-  api\ repos/example/demo/collaborators/*/permission*)
+  api\ repos/example/demo/collaborators/*/permission\ --jq\ .permission)
     [ -n "${FAKE_PERMISSION:-}" ] || exit 1
     echo "${FAKE_PERMISSION}"
     ;;

@@ -56,36 +56,38 @@ correct unless you read it.
 
 ## How to comment
 
-Leave each finding as an inline comment on the exact line, using the `gh` CLI. The prompt
-gives you the repository, the pull request number and the head SHA:
+You have no access to GitHub. The pull request is given to you as files, and the action
+posts your comments for you:
 
-```
-gh api --method POST \
-  -H "Accept: application/vnd.github+json" \
-  /repos/<owner>/<repo>/pulls/<number>/comments \
-  -f 'body=<finding>' -f 'commit_id=<head sha>' -f 'path=<path>' -F 'line=<line>' -f 'side=RIGHT'
+- `.sference-review/diff.patch` is the diff against the base branch.
+- `.sference-review/pull-request.md` is the title, author and description.
+- The current directory is a checkout of the pull request, with git history.
+
+To leave findings as inline comments, end your final message with one fenced block
+exactly like this, listing each finding once:
+
+```json
+[{"path": "src/app.py", "line": 42, "body": "[P1] What is wrong, and when."}]
 ```
 
-The line must be part of the diff. Write each comment so the author gets it without
-close reading:
+`line` is the line number in the new version of the file, and must be a line the diff
+adds or shows. Leave the block out when there are no findings. Write each `body` so the
+author gets it without close reading:
 
 - Start with a priority: `[P0]` drop everything, `[P1]` fix before merging, `[P2]` fix
   eventually, `[P3]` nice to have. Do not overstate it.
 - One short paragraph: what is wrong, and the input or condition under which it goes
   wrong. No code longer than a few lines.
 - Matter-of-fact tone. No praise, no thanks, no accusations.
-- One comment per distinct issue, on the smallest range of lines that pinpoints it.
+- One finding per distinct issue, on the line that pinpoints it.
 
-If a finding has a concrete fix, include it in a ```suggestion block, but only when you
-are certain the replacement is valid in context, and keep the exact indentation of the
-lines it replaces. A broken suggestion is worse than prose.
-
-Do not run `gh pr review` or `gh pr comment`: no formal approval or change request, and
-your final message is posted for you.
+If a finding has a concrete fix, include it in a ```suggestion block inside the body,
+but only when you are certain the replacement is valid in context, and keep the exact
+indentation of the line it replaces. A broken suggestion is worse than prose.
 
 **Always end with a summary as your final message**, whether or not you found anything.
-Inline comments live in the Files changed tab, so the summary is how anyone knows the
-review happened. Keep it to a few lines: what the change does, then either the findings in
+It is posted as the pull request comment, above the block. Inline comments live in the
+Files changed tab, so the summary is how anyone knows the review happened. Keep it to a few lines: what the change does, then either the findings in
 one line each with their priority, or that you found nothing. Close with a verdict: is
 the change correct as it stands, or does something need fixing before it merges? Write it
 for the pull request's readers, not as a log of your steps.

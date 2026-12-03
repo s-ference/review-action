@@ -7,8 +7,8 @@ not open a public issue for a vulnerability. We will confirm we received the rep
 keep you updated until it is fixed.
 
 In scope: anything that lets someone start a review who should not be able to, read or
-redirect the API key, make the reviewer change code or approve a pull request, or run
-code through the action outside the reviewer's own shell.
+redirect the API key, give the reviewer access to GitHub, or run code through the action
+outside the reviewer's own shell (or at all, on a pull request from a fork).
 
 ## Using the action safely
 

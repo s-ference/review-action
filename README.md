@@ -109,14 +109,15 @@ publishing security findings that way.
 
 ## Inputs
 
-The inputs of the action. The quick start's workflow accepts `model`, `instructions` and
-`runs-on`.
+The inputs of the action. The quick start's workflow accepts `model`, `instructions`,
+`allow-fork-prs` and `runs-on`.
 
 | Input | Default | |
 | --- | --- | --- |
 | `sference-api-key` | required | Your Sference API key. |
 | `model` | `deepseek-ai/DeepSeek-V4.1-Flash` | Any Sference model id, for example `zai-org/GLM-5.3`. |
-| `instructions` | `.github/sference-review.md` | File with extra instructions for the reviewer: your conventions, what to focus on. Used when it exists. |
+| `instructions` | `.github/sference-review.md` | File with extra instructions for the reviewer: your conventions, what to focus on. Used when it exists. On pull requests it is read from the base branch. |
+| `allow-fork-prs` | `false` | Review pull requests from forks when someone with write access asks. See [Pull requests from forks](#pull-requests-from-forks). |
 | `prompt` | security review | Scheduled runs: the task to run over the repository. |
 | `issue-title` | `Nightly security review` | Scheduled runs: the issue the report goes to. |
 | `allow-public-report` | `false` | Scheduled runs: allow running on a public repository. |
@@ -124,21 +125,57 @@ The inputs of the action. The quick start's workflow accepts `model`, `instructi
 | `github-token` | `github.token` | Token used to read the pull request and post comments. |
 | `opencode-version` | `2.4.3` | OpenCode version to run. |
 
+## Pull requests from forks
+
+Pull requests from forks are skipped by default: their code is written by someone
+without access to your repository. To have them reviewed, opt in:
+
+```yaml
+    uses: s-ference/review-action/.github/workflows/review.yml@v1
+    with:
+      allow-fork-prs: true
+    secrets:
+      sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+```
+
+A fork's pull request is then reviewed when someone **with write access comments
+`/review` or `/ask`** on it. It is never reviewed just because it opened, since GitHub
+gives those runs no secrets.
+
+On a fork's pull request the reviewer **reads the code but cannot run anything**: no
+shell, no web access, no files outside the checkout. Whatever the pull request says, the
+reviewer has no way to reach your API key or send it anywhere. The review is a little
+shallower for it, because the reviewer cannot run a test to confirm a suspicion.
+
+Text in the pull request can still try to steer what the review says, so read a fork's
+code yourself before you merge it, as you would anyway. This works only when the action
+checks the repository out itself, as in the quick start.
+
 ## Letting the reviewer run your tests
 
 With the quick start, the reviewer can read, search and run anything that needs no setup.
 To let it run your tests, use the action directly in a job of your own: check out,
 install your dependencies, then call the action, which uses the workspace it finds.
 
+**Private repositories only.** Your setup steps run the pull request's own code (install
+scripts, build hooks) before the action can check where it comes from. On a public
+repository, a pull request from a fork could run code next to your secrets that way, so
+public repositories should stay with the quick start.
+
 ```yaml
 jobs:
   review:
-    # Keeps ordinary comments from starting a runner; the quick start's workflow does
-    # this for you.
+    # Only people in the repository can start a run by commenting; the quick start's
+    # workflow does this for you.
     if: >-
       github.event_name == 'pull_request'
-      || contains(github.event.comment.body, '/review')
-      || contains(github.event.comment.body, '/ask')
+      || (
+        contains(fromJson('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+        && (
+          contains(github.event.comment.body, '/review')
+          || contains(github.event.comment.body, '/ask')
+        )
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -158,9 +195,9 @@ The triggers and permissions are the same as in the quick start; the full file i
 
 ## Security
 
-A review gives an AI agent a shell next to your API key, and what it reads can try to
-talk it into misusing both. The action is built around that, and a few choices on your
-side limit what a mistake can cost.
+A review puts an AI agent with a shell next to your API key, and what it reads can try to
+talk it into misusing it. The action is built around that, and a few choices on your side
+limit what a mistake can cost.
 
 ### Who can start a review
 
@@ -168,7 +205,8 @@ Only people who could already read your repository's secrets:
 
 - The pull request author, or whoever comments `/review` or `/ask`, must have **write
   access** to the repository.
-- Pull requests **from forks are skipped**, as are drafts and comments from bots.
+- Pull requests **from forks are skipped** unless you turn on `allow-fork-prs`, and are
+  then reviewed without a shell. Drafts and comments from bots are skipped too.
 - It refuses to run on `pull_request_target`.
 
 ### Your API key
@@ -179,20 +217,23 @@ Only people who could already read your repository's secrets:
   you revoke that one key without touching anything else.
 - **Keep it in an Actions secret**, never in the workflow file. GitHub masks secrets in
   logs, and does not give them to pull requests from forks.
-- The Sference API address is fixed inside the action, and OpenCode configuration in the
-  repository (`opencode.json`, `.opencode/`) is taken from the base branch, so a pull
-  request cannot redirect the key or add tools before it is merged.
-- **What remains:** the key is in the agent's environment while it runs. Text the agent
-  reads, in the code or on a web page it fetches, could instruct it to spend tokens or to
-  print the key in its answer. If a posted review ever contains your key, revoke it in the
-  console.
+- The Sference API address is fixed inside the action. OpenCode configuration in the
+  repository (`opencode.json`, `.opencode/`) and the instructions file are taken from the
+  base branch, so a pull request cannot redirect the key, add tools or rewrite the
+  reviewer's instructions before it is merged.
+- **What remains:** on pull requests from your own repository and on scheduled runs, the
+  key is in the environment of an agent with a shell. Text it reads, in the code or on a
+  web page it fetches, could instruct it to spend tokens or to send the key somewhere.
+  The action removes the key from the posted answer if it appears there, but it cannot
+  catch every route. That is what the limit on the key is for.
 
 ### What the reviewer can do
 
-- It cannot edit files, approve a pull request, or request changes. It posts comments.
+- **It has no GitHub token.** The action hands it the diff and the description as files,
+  and posts its comments for it. It cannot approve a pull request, request changes, push,
+  or touch issues. Its shell works on a throwaway checkout.
 - Give the workflow only the permissions in the examples (`contents: read`,
-  `pull-requests: write`, `issues: write`). On scheduled runs the reviewer gets no GitHub
-  token at all.
+  `pull-requests: write`, `issues: write`); the action uses them to post.
 - **Keep other secrets out of the job.** Anything in the job's `env:` is visible to the
   reviewer. Pass a secret only to the step that needs it.
 - Use GitHub-hosted runners, which are discarded after each job. On a self-hosted runner

@@ -21,6 +21,10 @@ on:
         description: Path to a file with extra instructions for the reviewer. Used when it exists.
         type: string
         default: .github/sference-review.md
+      allow-fork-prs:
+        description: Review pull requests from forks when someone with write access asks with /review or /ask.
+        type: boolean
+        default: false
       runs-on:
         description: Runner label. Linux only.
         type: string
@@ -61,3 +65,4 @@ jobs:
           sference-api-key: ${{ secrets.sference-api-key }}
           model: ${{ inputs.model }}
           instructions: ${{ inputs.instructions }}
+          allow-fork-prs: ${{ inputs.allow-fork-prs }}
