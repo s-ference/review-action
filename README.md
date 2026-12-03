@@ -1,7 +1,7 @@
 <h1><img src="assets/banner.svg" alt="Sference Review" width="640"></h1>
 
-Code review for GitHub by open-source models. The reviewer runs on DeepSeek V4.1 Flash by
-default, or any other open model served by [Sference](https://sference.com), such as
+Code review for GitHub by open-weight models. The reviewer runs on DeepSeek V4.1 Flash by
+default, or any other open-weight model served by [Sference](https://sference.com), such as
 GLM-5.3. Add your API key and it works: no config files, no prompt to write.
 
 - **Pull request review.** Reviews each pull request when it opens, leaves findings as
@@ -12,7 +12,22 @@ GLM-5.3. Add your API key and it works: no config files, no prompt to write.
 
 The reviewer is an agent, not a single prompt: it reads the surrounding code, searches
 for callers, and can run a test to check a suspicion before reporting it. It is built
-with [OpenCode](https://opencode.ai).
+with [OpenCode](https://opencode.ai), an open-source agent.
+
+## What it costs
+
+Open-weight models are priced well below closed frontier models, which is what makes
+reviewing every pull request, and a whole repository every night, affordable.
+
+- **Pay as you go.** The default model, DeepSeek V4.1 Flash, costs $0.35 per million
+  input tokens ($0.03 when cached, which is most of an agent's input) and $1.32 per
+  million output tokens. See [pricing](https://sference.com/pricing) for current prices
+  and other models.
+- **Cheaper at night.** Requests during off-peak hours are discounted, which is why the
+  nightly security review runs then.
+- **Flat rate.** If you review a lot, a
+  [Sference subscription](https://sference.com/subscriptions) covers DeepSeek V4.1 Flash
+  and GLM 5.3 for a fixed monthly price instead of per-token billing.
 
 ## Quick start
 

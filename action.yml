@@ -1,6 +1,6 @@
 name: Sference Review
 description: >-
-  Code review by open-source models (DeepSeek, GLM) on Sference. Reviews pull requests
+  Code review by open-weight models (DeepSeek, GLM) on Sference. Reviews pull requests
   and audits repositories overnight.
 author: Sference
 branding:
