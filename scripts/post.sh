@@ -26,8 +26,8 @@ fi
 
 action_url="https://github.com/s-ference/review-action"
 # shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
-header="$(printf '[Sference Review](%s) · model `%s` · OpenCode v%s · [run](%s)' \
-  "${action_url}" "${MODEL}" "${OPENCODE_VERSION}" "${RUN_URL}")"
+header="$(printf '[Sference Review](%s) v%s · model `%s` · OpenCode v%s · [run](%s)' \
+  "${action_url}" "$(cat "${GITHUB_ACTION_PATH}/VERSION")" "${MODEL}" "${OPENCODE_VERSION}" "${RUN_URL}")"
 credit="Reviewed by an open-source model on [Sference](https://sference.com) · [Feedback](${action_url}/issues)"
 
 if [ "${MODE}" != task ]; then
