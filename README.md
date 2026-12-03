@@ -1,7 +1,8 @@
 # Sference Review
 
-AI code review for GitHub, running on [Sference](https://sference.com) models. Add your
-API key and it works: no config files, no prompt to write.
+Code review for GitHub by open-source models. The reviewer runs on DeepSeek V4.1 Flash by
+default, or any other open model served by [Sference](https://sference.com), such as
+GLM-5.3. Add your API key and it works: no config files, no prompt to write.
 
 - **Pull request review.** Reviews each pull request when it opens, leaves findings as
   inline comments and a short summary. Comment `/review` to run it again, or
@@ -95,7 +96,7 @@ publishing security findings that way.
 | Input | Default | |
 | --- | --- | --- |
 | `sference-api-key` | required | Your Sference API key. |
-| `model` | `deepseek-ai/DeepSeek-V4.1-Flash` | Any Sference model id. |
+| `model` | `deepseek-ai/DeepSeek-V4.1-Flash` | Any Sference model id, for example `zai-org/GLM-5.3`. |
 | `instructions` | `.github/sference-review.md` | File with extra instructions for the reviewer: your conventions, what to focus on. Used when it exists. |
 | `prompt` | security review | Scheduled runs: the task to run over the repository. |
 | `issue-title` | `Nightly security review` | Scheduled runs: the issue the report goes to. |

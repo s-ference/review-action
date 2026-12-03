@@ -1,7 +1,7 @@
 name: Sference Review
 description: >-
-  AI code review on pull requests and scheduled repository reviews, running on Sference
-  models. Add your Sference API key and it works.
+  Code review by open-source models (DeepSeek, GLM) on Sference. Reviews pull requests
+  and audits repositories overnight.
 author: Sference
 branding:
   icon: eye
