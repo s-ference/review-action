@@ -87,6 +87,7 @@ runs:
         token: ${{ inputs.github-token }}
 
     - name: Prepare the workspace
+      id: prepare
       if: steps.gate.outputs.run == 'true'
       shell: bash
       env:
@@ -116,8 +117,10 @@ runs:
         BIN_DIR: ${{ runner.temp }}/sference-review/bin
       run: bash "${GITHUB_ACTION_PATH}/scripts/install-opencode.sh"
 
+    # Never on a workspace that was not prepared: it may still hold the checkout's token
+    # and a fork's own instruction files.
     - name: Run the reviewer
-      if: steps.gate.outputs.run == 'true'
+      if: steps.gate.outputs.run == 'true' && steps.prepare.outcome == 'success'
       id: review
       shell: bash
       continue-on-error: true

@@ -20,8 +20,10 @@ drop_credentials() {
   git config --local --unset-all "http.${GITHUB_SERVER_URL:-https://github.com}/.extraheader" || true
 }
 
+# Whatever happens below, the token does not outlive this script.
+trap drop_credentials EXIT
+
 if [ "${MODE}" = task ]; then
-  drop_credentials
   exit 0
 fi
 
@@ -30,7 +32,6 @@ if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
 fi
 git fetch --quiet --no-tags origin \
   "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "${HEAD_SHA}"
-drop_credentials
 
 # actions/checkout's default on pull_request is the merge commit, which review comments
 # cannot be attached to.
@@ -48,7 +49,11 @@ if [ "${UNTRUSTED:-}" = true ]; then
   # access. Drop every copy; the root AGENTS.md comes back from the base branch below.
   find . -path ./.git -prune -o \( -name AGENTS.md -o -name CLAUDE.md \) -print0 \
     | xargs -0 rm -rf --
-  paths+=(AGENTS.md)
+  # The repository's own OpenCode config can add tools (MCP servers, commands) that run
+  # next to the API key. A fork's review runs with none of it, not even the base branch's.
+  rm -rf -- opencode.json opencode.jsonc .opencode
+  paths=(AGENTS.md)
+  if [ -n "${INSTRUCTIONS_FILE}" ]; then paths+=("${INSTRUCTIONS_FILE}"); fi
 fi
 for path in "${paths[@]}"; do
   on_base=false
