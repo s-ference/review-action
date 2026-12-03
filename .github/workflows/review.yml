@@ -1,0 +1,63 @@
+# Reusable workflow: pull request review with nothing to configure but the API key.
+#
+#   jobs:
+#     review:
+#       uses: s-ference/review-action/.github/workflows/review.yml@v1
+#       secrets:
+#         sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+#
+# Use the action directly instead when the reviewer should run your tests, since that
+# needs your own setup steps in the job.
+name: Sference Review
+
+on:
+  workflow_call:
+    inputs:
+      model:
+        description: Sference model id.
+        type: string
+        default: deepseek-ai/DeepSeek-V4.1-Flash
+      instructions:
+        description: Path to a file with extra instructions for the reviewer. Used when it exists.
+        type: string
+        default: .github/sference-review.md
+      runs-on:
+        description: Runner label. Linux only.
+        type: string
+        default: ubuntu-latest
+    secrets:
+      sference-api-key:
+        description: Your Sference API key.
+        required: true
+
+jobs:
+  review:
+    # Keeps ordinary comments from starting a runner. The action checks again, and also
+    # checks who is asking.
+    if: >-
+      (
+        github.event_name == 'pull_request'
+        && github.event.pull_request.draft == false
+      ) || (
+        (github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request)
+        && github.event.comment.user.type != 'Bot'
+        && (
+          contains(github.event.comment.body, '/review')
+          || contains(github.event.comment.body, '/ask')
+        )
+      )
+    runs-on: ${{ inputs.runs-on }}
+    # The reviewer stops itself after 25 minutes; this leaves room for setup. Hitting it
+    # cancels the job, which skips the step that reports a failed review.
+    timeout-minutes: 40
+    # Job-level, so runs whose `if` is false never queue. Reviews of one pull request run
+    # one after another instead of replacing each other.
+    concurrency:
+      group: sference-review-${{ github.event.pull_request.number || github.event.issue.number }}-${{ inputs.model }}
+      cancel-in-progress: false
+    steps:
+      - uses: s-ference/review-action@main
+        with:
+          sference-api-key: ${{ secrets.sference-api-key }}
+          model: ${{ inputs.model }}
+          instructions: ${{ inputs.instructions }}

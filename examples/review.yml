@@ -18,15 +18,6 @@ permissions:
 
 jobs:
   review:
-    # Keeps ordinary comments from starting a runner. The action checks again, and also
-    # checks who is asking.
-    if: >-
-      github.event_name == 'pull_request'
-      || contains(github.event.comment.body, '/review')
-      || contains(github.event.comment.body, '/ask')
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: s-ference/review-action@v1
-        with:
-          sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+    uses: s-ference/review-action/.github/workflows/review.yml@v1
+    secrets:
+      sference-api-key: ${{ secrets.SFERENCE_API_KEY }}

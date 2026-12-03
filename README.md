@@ -52,19 +52,22 @@ permissions:
 
 jobs:
   review:
-    if: >-
-      github.event_name == 'pull_request'
-      || contains(github.event.comment.body, '/review')
-      || contains(github.event.comment.body, '/ask')
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: s-ference/review-action@v1
-        with:
-          sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+    uses: s-ference/review-action/.github/workflows/review.yml@v1
+    secrets:
+      sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
 ```
 
 That is the whole setup. Open a pull request to see it work.
+
+To review with another model or point at your own instructions file, add `with:`:
+
+```yaml
+    uses: s-ference/review-action/.github/workflows/review.yml@v1
+    with:
+      model: zai-org/GLM-5.3
+    secrets:
+      sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+```
 
 ## Nightly security review
 
@@ -106,6 +109,9 @@ publishing security findings that way.
 
 ## Inputs
 
+The inputs of the action. The quick start's workflow accepts `model`, `instructions` and
+`runs-on`.
+
 | Input | Default | |
 | --- | --- | --- |
 | `sference-api-key` | required | Your Sference API key. |
@@ -120,11 +126,21 @@ publishing security findings that way.
 
 ## Letting the reviewer run your tests
 
-By default the action checks the repository out itself, and the reviewer can read, search
-and run anything that needs no setup. To let it run your tests, check out and install
-your dependencies first; the action uses the workspace it finds:
+With the quick start, the reviewer can read, search and run anything that needs no setup.
+To let it run your tests, use the action directly in a job of your own: check out,
+install your dependencies, then call the action, which uses the workspace it finds.
 
 ```yaml
+jobs:
+  review:
+    # Keeps ordinary comments from starting a runner; the quick start's workflow does
+    # this for you.
+    if: >-
+      github.event_name == 'pull_request'
+      || contains(github.event.comment.body, '/review')
+      || contains(github.event.comment.body, '/ask')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -136,6 +152,9 @@ your dependencies first; the action uses the workspace it finds:
         with:
           sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
 ```
+
+The triggers and permissions are the same as in the quick start; the full file is
+[`examples/review-with-tests.yml`](examples/review-with-tests.yml).
 
 ## Security
 

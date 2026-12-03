@@ -1,0 +1,42 @@
+# Like review.yml, but with your own setup steps so the reviewer can run your tests.
+# This uses the action directly, so the job carries the `if` that review.yml hides.
+# Copy to .github/workflows/sference-review.yml and add the SFERENCE_API_KEY secret.
+name: Sference Review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  review:
+    # Keeps ordinary comments from starting a runner. The action checks again, and also
+    # checks who is asking.
+    if: >-
+      github.event_name == 'pull_request'
+      || contains(github.event.comment.body, '/review')
+      || contains(github.event.comment.body, '/ask')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      # The pull request's head, for pull request and comment events alike.
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number || github.event.issue.number }}/head
+          fetch-depth: 0
+
+      # Your setup: whatever your tests need.
+      - uses: actions/setup-node@v7
+      - run: npm ci
+
+      - uses: s-ference/review-action@v1
+        with:
+          sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
