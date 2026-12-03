@@ -63,7 +63,7 @@ name: Nightly security review
 
 on:
   schedule:
-    - cron: "0 1 * * *" # inside the off-peak window all year
+    - cron: "0 2 * * *" # 02:00 UTC, inside the off-peak window all year
   workflow_dispatch:
 
 permissions:
@@ -81,8 +81,9 @@ jobs:
           timeout-minutes: 60
 ```
 
-Off-peak hours are 22:00–06:00 Europe/Berlin; see Sference pricing for the current
-discount. Set `prompt` to run a different nightly task over the repository (a
+GitHub schedules run in UTC. Sference's off-peak hours are 22:00–06:00 Europe/Berlin,
+so a start between 21:00 and 03:00 UTC is inside them all year, with room for the run to
+finish. See Sference pricing for the current discount. Set `prompt` to run a different nightly task over the repository (a
 dependency audit, a dead-code report), and `issue-title` to name its issue.
 
 On a **public repository** the issue and the job log are public, so a scheduled run
