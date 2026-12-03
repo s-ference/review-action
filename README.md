@@ -242,7 +242,19 @@ Only people who could already read your repository's secrets:
 
 To report a vulnerability in this action, see [SECURITY.md](SECURITY.md).
 
-Runs on Linux runners (`ubuntu-latest`, x64 or arm64).
+## Limits of this version
+
+This is a first version. What it does not do yet:
+
+- **While it works, the reviewer sees the diff, the description and the code, nothing
+  else on GitHub.** It cannot look up earlier comments on the pull request, or other
+  pull requests and issues. The action posts its comments and the nightly issue for it.
+- **Pull requests from forks are reviewed without running anything**, and only when
+  someone with write access asks.
+- **It comments, it does not fix.** It never pushes commits.
+- Linux runners only (`ubuntu-latest`, x64 or arm64).
+
+Missing something? [Open an issue](https://github.com/s-ference/review-action/issues).
 
 ## License
 
