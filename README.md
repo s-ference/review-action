@@ -154,7 +154,8 @@ A fork's pull request is then reviewed when someone **with write access comments
 gives those runs no secrets.
 
 On a fork's pull request the reviewer **reads the code but cannot run anything**: no
-shell, no web access, no files outside the checkout. Whatever the pull request says, the
+shell, no web access, no files outside the checkout, and none of the tools your
+repository's own OpenCode config adds. Whatever the pull request says, the
 reviewer has no way to reach your API key or send it anywhere. The review is a little
 shallower for it, because the reviewer cannot run a test to confirm a suspicion.
 
