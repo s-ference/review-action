@@ -60,7 +60,7 @@ jobs:
       group: sference-review-${{ github.event.pull_request.number || github.event.issue.number }}-${{ inputs.model }}
       cancel-in-progress: false
     steps:
-      - uses: s-ference/review-action@main
+      - uses: s-ference/review-action@v1
         with:
           sference-api-key: ${{ secrets.sference-api-key }}
           model: ${{ inputs.model }}
