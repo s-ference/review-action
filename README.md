@@ -1,0 +1,146 @@
+# Sference Review
+
+AI code review for GitHub, running on [Sference](https://sference.com) models. Add your
+API key and it works: no config files, no prompt to write.
+
+- **Pull request review.** Reviews each pull request when it opens, leaves findings as
+  inline comments and a short summary. Comment `/review` to run it again, or
+  `/ask <question>` to ask about the diff.
+- **Nightly security review.** Reads the whole repository overnight, when Sference's
+  off-peak discount applies, and keeps one issue up to date with what it found.
+
+The reviewer is an agent, not a single prompt: it reads the surrounding code, searches
+for callers, and can run a test to check a suspicion before reporting it. It is built
+with [OpenCode](https://opencode.ai).
+
+## Quick start
+
+1. Create an API key in the [Sference console](https://app.sference.com) and add it to
+   your repository as a secret named `SFERENCE_API_KEY`
+   (Settings → Secrets and variables → Actions).
+2. Add `.github/workflows/sference-review.yml`:
+
+```yaml
+name: Sference Review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  review:
+    if: >-
+      github.event_name == 'pull_request'
+      || contains(github.event.comment.body, '/review')
+      || contains(github.event.comment.body, '/ask')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: s-ference/review-action@v1
+        with:
+          sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+```
+
+That is the whole setup. Open a pull request to see it work.
+
+## Nightly security review
+
+Runs on a schedule instead of on pull requests. With no `prompt`, the task is a security
+review of the repository; findings go to an issue titled "Nightly security review", which
+later runs rewrite instead of opening a new one. A night with no findings opens nothing.
+
+```yaml
+name: Nightly security review
+
+on:
+  schedule:
+    - cron: "0 1 * * *" # inside the off-peak window all year
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: s-ference/review-action@v1
+        with:
+          sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+          timeout-minutes: 60
+```
+
+Off-peak hours are 22:00–06:00 Europe/Berlin; see Sference pricing for the current
+discount. Set `prompt` to run a different nightly task over the repository (a
+dependency audit, a dead-code report), and `issue-title` to name its issue.
+
+On a **public repository** the issue and the job log are public, so a scheduled run
+refuses to start unless you set `allow-public-report: true`. Think twice before
+publishing security findings that way.
+
+## Inputs
+
+| Input | Default | |
+| --- | --- | --- |
+| `sference-api-key` | required | Your Sference API key. |
+| `model` | `deepseek-ai/DeepSeek-V4.1-Flash` | Any Sference model id. |
+| `instructions` | `.github/sference-review.md` | File with extra instructions for the reviewer: your conventions, what to focus on. Used when it exists. |
+| `prompt` | security review | Scheduled runs: the task to run over the repository. |
+| `issue-title` | `Nightly security review` | Scheduled runs: the issue the report goes to. |
+| `allow-public-report` | `false` | Scheduled runs: allow running on a public repository. |
+| `timeout-minutes` | `25` | How long the reviewer may run. |
+| `github-token` | `github.token` | Token used to read the pull request and post comments. |
+| `opencode-version` | `2.4.3` | OpenCode version to run. |
+
+## Letting the reviewer run your tests
+
+By default the action checks the repository out itself, and the reviewer can read, search
+and run anything that needs no setup. To let it run your tests, check out and install
+your dependencies first; the action uses the workspace it finds:
+
+```yaml
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number || github.event.issue.number }}/head
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+      - run: npm ci
+      - uses: s-ference/review-action@v1
+        with:
+          sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+```
+
+## Who can start a review
+
+A review gives an AI agent a shell next to your API key, and the code it reads can try to
+talk it into misusing both. So the action only runs for people who could already read
+your repository's secrets:
+
+- The pull request author, or whoever comments `/review` or `/ask`, must have **write
+  access** to the repository.
+- Pull requests **from forks are skipped**, as are drafts and comments from bots.
+- It refuses to run on `pull_request_target`.
+- The Sference API address is fixed inside the action, and OpenCode configuration in the
+  repository (`opencode.json`, `.opencode/`) is taken from the base branch, so a pull
+  request cannot redirect the key or add tools before it is merged.
+- The reviewer cannot edit files, approve, or request changes. On scheduled runs it gets
+  no GitHub token at all.
+
+Runs on Linux runners (`ubuntu-latest`, x64 or arm64).
+
+## License
+
+MIT. OpenCode is a trademark of Anomaly; this project is not affiliated with or endorsed
+by Anomaly.

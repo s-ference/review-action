@@ -1,0 +1,25 @@
+# Reviews the whole repository for security problems every night and keeps one issue up
+# to date with the findings. It runs during Sference's off-peak hours, which are billed
+# at a discount. Copy to .github/workflows/sference-security.yml and add the
+# SFERENCE_API_KEY secret.
+name: Nightly security review
+
+on:
+  schedule:
+    # 01:00 UTC is inside the off-peak window (22:00-06:00 Europe/Berlin) all year.
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: s-ference/review-action@v1
+        with:
+          sference-api-key: ${{ secrets.SFERENCE_API_KEY }}
+          timeout-minutes: 60

@@ -1,0 +1,177 @@
+name: Sference Review
+description: >-
+  AI code review on pull requests and scheduled repository reviews, running on Sference
+  models. Add your Sference API key and it works.
+author: Sference
+branding:
+  icon: eye
+  color: purple
+
+inputs:
+  sference-api-key:
+    description: Your Sference API key. Store it as a repository secret.
+    required: true
+  model:
+    description: Sference model id.
+    default: deepseek-ai/DeepSeek-V4.1-Flash
+  instructions:
+    description: >-
+      Path to a file with extra instructions for the reviewer (your conventions, what to
+      focus on). Used when the file exists.
+    default: .github/sference-review.md
+  prompt:
+    description: >-
+      Scheduled and manual runs only: the task to run over the repository. Defaults to a
+      security review.
+    default: ""
+  issue-title:
+    description: >-
+      Scheduled and manual runs only: title of the issue the report goes to. One open
+      issue with this title is kept up to date.
+    default: ""
+  allow-public-report:
+    description: >-
+      Scheduled and manual runs only: set to true to run on a public repository, where
+      the report (issue, job log) is visible to everyone.
+    default: "false"
+  timeout-minutes:
+    description: Minutes the reviewer may run before it is stopped and reported as failed.
+    default: "25"
+  github-token:
+    description: Token used to read the pull request and post comments.
+    default: ${{ github.token }}
+  opencode-version:
+    description: OpenCode version to run.
+    default: "2.4.3"
+
+runs:
+  using: composite
+  steps:
+    - name: Decide whether to run
+      id: gate
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        HAS_API_KEY: ${{ inputs.sference-api-key != '' }}
+        ALLOW_PUBLIC_REPORT: ${{ inputs.allow-public-report }}
+      run: bash "${GITHUB_ACTION_PATH}/scripts/gate.sh"
+
+    # Immediate feedback that the command was picked up; the answer is minutes away.
+    - name: Acknowledge the comment
+      if: steps.gate.outputs.run == 'true' && steps.gate.outputs.comment-kind != ''
+      shell: bash
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        KIND: ${{ steps.gate.outputs.comment-kind }}
+        COMMENT_ID: ${{ github.event.comment.id }}
+      run: |
+        gh api --method POST \
+          "repos/${GITHUB_REPOSITORY}/${KIND}/comments/${COMMENT_ID}/reactions" \
+          -f content=+1 --silent
+
+    # Skipped when the workflow already checked the repository out (to install
+    # dependencies first, say).
+    - name: Check out the repository
+      if: steps.gate.outputs.run == 'true' && steps.gate.outputs.has-repo != 'true'
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ steps.gate.outputs.sha }}
+        fetch-depth: 0
+        token: ${{ inputs.github-token }}
+
+    - name: Prepare the workspace
+      if: steps.gate.outputs.run == 'true'
+      shell: bash
+      env:
+        MODE: ${{ steps.gate.outputs.mode }}
+        HEAD_SHA: ${{ steps.gate.outputs.sha }}
+        BASE_REF: ${{ steps.gate.outputs.base }}
+      run: bash "${GITHUB_ACTION_PATH}/scripts/prepare.sh"
+
+    - name: Cache OpenCode
+      if: steps.gate.outputs.run == 'true'
+      id: opencode-cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/sference-review/bin
+        key: sference-review-opencode-${{ runner.os }}-${{ runner.arch }}-${{ inputs.opencode-version }}
+
+    - name: Install OpenCode
+      if: steps.gate.outputs.run == 'true'
+      shell: bash
+      env:
+        OPENCODE_VERSION: ${{ inputs.opencode-version }}
+        CACHE_HIT: ${{ steps.opencode-cache.outputs.cache-hit }}
+        BIN_DIR: ${{ runner.temp }}/sference-review/bin
+      run: bash "${GITHUB_ACTION_PATH}/scripts/install-opencode.sh"
+
+    - name: Run the reviewer
+      if: steps.gate.outputs.run == 'true'
+      id: review
+      shell: bash
+      continue-on-error: true
+      env:
+        SFERENCE_API_KEY: ${{ inputs.sference-api-key }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        MODE: ${{ steps.gate.outputs.mode }}
+        MODEL: ${{ inputs.model }}
+        INSTRUCTIONS_FILE: ${{ inputs.instructions }}
+        TASK_PROMPT: ${{ inputs.prompt }}
+        TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
+        PR_NUMBER: ${{ steps.gate.outputs.pr }}
+        HEAD_SHA: ${{ steps.gate.outputs.sha }}
+        BASE_REF: ${{ steps.gate.outputs.base }}
+        EVENTS: ${{ runner.temp }}/sference-review/events.jsonl
+        # Written by whoever commented. These reach the script as environment values
+        # and are never interpolated into it, so a comment cannot execute.
+        COMMENT_BODY: ${{ github.event.comment.body }}
+        COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+        COMMENT_PATH: ${{ github.event.comment.path }}
+        COMMENT_LINE: ${{ github.event.comment.line }}
+        COMMENT_HUNK: ${{ github.event.comment.diff_hunk }}
+      run: bash "${GITHUB_ACTION_PATH}/scripts/run.sh"
+
+    # The action, not the agent, publishes the final message, labelled with the model.
+    - name: Publish the answer
+      if: steps.gate.outputs.run == 'true' && steps.review.outcome == 'success'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        GH_REPO: ${{ github.repository }}
+        MODE: ${{ steps.gate.outputs.mode }}
+        MODEL: ${{ inputs.model }}
+        OPENCODE_VERSION: ${{ inputs.opencode-version }}
+        PR_NUMBER: ${{ steps.gate.outputs.pr }}
+        TASK_PROMPT: ${{ inputs.prompt }}
+        ISSUE_TITLE: ${{ inputs.issue-title }}
+        EVENTS: ${{ runner.temp }}/sference-review/events.jsonl
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: bash "${GITHUB_ACTION_PATH}/scripts/post.sh"
+
+    - name: Keep the reviewer's logs
+      if: ${{ !cancelled() && steps.gate.outputs.run == 'true' && (steps.review.outcome == 'failure' || failure()) }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sference-review-log-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
+        path: |
+          ~/.local/share/opencode/log/
+          ${{ runner.temp }}/sference-review/events.jsonl
+        if-no-files-found: ignore
+
+    - name: Report a failed run
+      if: ${{ !cancelled() && steps.gate.outputs.run == 'true' && steps.review.outcome == 'failure' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        GH_REPO: ${{ github.repository }}
+        MODEL: ${{ inputs.model }}
+        PR_NUMBER: ${{ steps.gate.outputs.pr }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        if [ -n "${PR_NUMBER}" ]; then
+          gh pr comment "${PR_NUMBER}" \
+            --body "Sference Review did not complete on \`${MODEL}\`. [Run](${RUN_URL})"
+        fi
+        echo "::error::the reviewer did not complete"
+        exit 1
